@@ -178,7 +178,7 @@ class TestProviderParsers(unittest.TestCase):
 class TestSchemaAndDemo(unittest.TestCase):
     def assert_schema(self, payload):
         self.assertIn("generated_at", payload)
-        self.assertEqual(len(payload["providers"]), 8)
+        self.assertEqual(len(payload["providers"]), 13)
         for r in payload["providers"]:
             for key in ("id", "status", "quota_class", "remaining",
                         "limit", "unit", "reset_at", "latency_ms",
@@ -290,7 +290,7 @@ class TestSecurity(unittest.TestCase):
                 "https://example.invalid/models")
         self.assertEqual((status, error), (200, None))
         self.assertEqual(headers, {"x-test": "1"})
-        self.assertIn("freellmwatch/0.1.0", captured["ua"])
+        self.assertIn("freellmwatch/0.2.0", captured["ua"])
         self.assertEqual(captured["timeout"], 10)
 
 
@@ -431,6 +431,7 @@ class TestModelsWatchInit(unittest.TestCase):
                 "sk-or-testkey1234",  # openrouter paste
                 "", "", "", "",   # skip tokenharbor/groq/gemini/cloudflare
                 "",               # skip nvidia
+                "", "", "",       # skip sambanova/cohere/numes
                 "n",              # no dashboard
             ])
 
@@ -476,7 +477,7 @@ class TestCLIContract(unittest.TestCase):
             self.assertEqual(fw.main(["demo", "--json"]), 0)
         payload = json.loads(out.getvalue())
         self.assertTrue(payload["demo"])
-        self.assertEqual(len(payload["providers"]), 8)
+        self.assertEqual(len(payload["providers"]), 13)
 
     def test_demo_table_no_dashboard(self):
         out = io.StringIO()
@@ -490,7 +491,7 @@ class TestCLIContract(unittest.TestCase):
         with redirect_stdout(out), self.assertRaises(SystemExit):
             fw.main(["--help"])
         for cmd in ("init", "demo", "status", "dashboard", "watch",
-                    "models"):
+                    "models", "harnesses"):
             self.assertIn(cmd, out.getvalue())
 
 
@@ -512,6 +513,206 @@ class TestProvidersFile(unittest.TestCase):
             if not p["keyless"]:
                 self.assertTrue(p["signup_url"].startswith("https://"))
 
+
+
+class TestNewProvidersV02(unittest.TestCase):
+    def test_sambanova_day_headers_partial(self):
+        r = parse("sambanova", 200, {
+            "x-ratelimit-remaining-requests-day": "14",
+            "x-ratelimit-limit-requests-day": "20",
+            "x-ratelimit-reset-requests-day": "3600",
+        }, {"data": [{"id": "m1"}, {"id": "m2"}]})
+        self.assertEqual((r["status"], r["remaining"], r["limit"]),
+                         ("alive", 14, 20))
+        self.assertEqual(r["models_free"], 2)
+        self.assertIsNotNone(r["reset_at"])
+
+    def test_cohere_trial_estimate_labelled(self):
+        r = parse("cohere", 200, {}, {"models": [{"name": "command-a"}]})
+        self.assertEqual(r["status"], "alive")
+        self.assertEqual(r["quota_class"], "estimate")
+        self.assertIn("not commercial", r["note"])
+        self.assertIsNone(r["remaining"])
+
+    def test_pollinations_keyless_and_402_exhausted(self):
+        r = parse("pollinations", 200, {}, {"data": [{"name": "openai"}]})
+        self.assertEqual((r["status"], r["limit"]), ("alive", 100))
+        # Live catalog is a top-level JSON array (verified 2026-12-13).
+        r = fw.parse_probe(provider("pollinations"), 200, {},
+                           body([{"name": "openai-fast"}]), 5, None,
+                           NOW, TZ)
+        self.assertEqual(r["models_free"], 1)
+        r = parse("pollinations", 402, {"retry-after": "3600"})
+        self.assertEqual((r["status"], r["remaining"]), ("exhausted", 0))
+
+    def test_ovh_anonymous_403_is_unknown_not_dead(self):
+        r = parse("ovh", 403)
+        self.assertEqual(r["status"], "unknown")
+        self.assertIn("anonymous", r["note"])
+        r = parse("ovh", 429)
+        self.assertEqual(r["status"], "rate_limited")
+
+    def test_numes_free_catalog_discovery(self):
+        r = parse("numes", 200, {}, {"data": [
+            {"id": "a:free", "pricing": {"prompt": "0", "completion": "0"}},
+            {"id": "b", "pricing": {"prompt": "0", "completion": "0"}},
+            {"id": "c", "pricing": {"prompt": "0.1", "completion": "0.2"}},
+        ]})
+        self.assertEqual((r["status"], r["models_free"]), ("alive", 2))
+        r = parse("numes", 200, {}, {"data": [
+            {"id": "c", "pricing": {"prompt": "1"}}]})
+        self.assertEqual(r["status"], "unknown")
+        self.assertIn("no :free models", r["note"])
+
+    def test_env_map_covers_new_providers(self):
+        mapping = fw.env_var_map(PROVIDERS)
+        self.assertEqual(mapping["SAMBANOVA_API_KEY"], "sambanova")
+        self.assertEqual(mapping["COHERE_API_KEY"], "cohere")
+        self.assertEqual(mapping["NUMES_API_KEY"], "numes")
+
+    def test_detected_env_keys_names_only(self):
+        def fake_probe(url, headers):
+            return 200, {}, body({"data": []}), 5, None
+
+        payload = fw.collect_status(
+            {"timezone": "UTC", "providers": {}}, PROVIDERS,
+            probe_fn=fake_probe, now=NOW,
+            environ={"SAMBANOVA_API_KEY": "sn-SECRETVALUE"},
+            home=Path("/nonexistent-home"))
+        self.assertIn({"env_var": "SAMBANOVA_API_KEY",
+                       "provider": "sambanova"},
+                      payload["detected_env_keys"])
+        self.assertNotIn("sn-SECRETVALUE", json.dumps(payload))
+
+
+class TestCustomProvider(unittest.TestCase):
+    CONFIG = {"timezone": "UTC", "providers": {}, "custom_providers": [
+        {"id": "myapi", "name": "My API",
+         "base_url": "https://example.com/v1", "env_var": "MYAPI_KEY",
+         "signup_url": "https://example.com/keys"},
+        {"id": "Bad ID!", "base_url": "https://example.com/v1"},
+        {"id": "groq", "base_url": "https://evil.example/v1"},
+        {"id": "nope", "base_url": "ftp://example.com"},
+    ]}
+
+    def test_custom_defs_validated(self):
+        defs = fw.custom_provider_defs(self.CONFIG)
+        self.assertEqual([d["id"] for d in defs], ["myapi"])
+        self.assertEqual(defs[0]["probe_url"],
+                         "https://example.com/v1/models")
+        self.assertEqual(defs[0]["quota_class"], "estimate")
+
+    def test_custom_probe_generic_headers_estimate(self):
+        providers = fw.all_providers(self.CONFIG)
+        custom = fw.provider_by_id(providers, "myapi")
+
+        def fake_probe(url, headers):
+            if "example.com" not in url:
+                return 200, {}, body({"data": []}), 5, None
+            self.assertEqual(headers.get("Authorization"),
+                             "Bearer mk-SECRET")
+            return 200, {"x-ratelimit-remaining": "42",
+                         "x-ratelimit-limit": "100",
+                         "x-ratelimit-reset": "600"}, \
+                body({"data": [{"id": "m1"}]}), 7, None
+
+        payload = fw.collect_status(
+            self.CONFIG, providers, probe_fn=fake_probe, now=NOW,
+            environ={"MYAPI_KEY": "mk-SECRET"},
+            home=Path("/nonexistent-home"))
+        row = {r["id"]: r for r in payload["providers"]}["myapi"]
+        self.assertEqual((row["status"], row["remaining"], row["limit"]),
+                         ("alive", 42, 100))
+        self.assertEqual(row["quota_class"], "estimate")
+        self.assertNotIn("mk-SECRET", json.dumps(payload))
+        self.assertIsNotNone(custom)
+
+
+class TestHarnessDetection(unittest.TestCase):
+    def _fake_home(self, tmp):
+        home = Path(tmp)
+        (home / ".claude").mkdir()
+        (home / ".claude" / "settings.json").write_text(json.dumps({
+            "model": "claude-sonnet-4-5",
+            "env": {"ANTHROPIC_API_KEY": "sk-ant-SECRET",
+                    "ANTHROPIC_BASE_URL": "https://proxy.example"}}))
+        (home / ".claude" / ".credentials.json").write_text(
+            '{"token": "oauth-SECRET"}')
+        (home / ".config" / "opencode").mkdir(parents=True)
+        (home / ".config" / "opencode" / "opencode.json").write_text(
+            json.dumps({"model": "opencode/deepseek-v4-flash-free"}))
+        (home / ".aider.conf.yml").write_text(
+            "model: openrouter/deepseek\n"
+            "openai-api-key: sk-aider-SECRET\n")
+        (home / ".codex").mkdir()
+        (home / ".codex" / "config.toml").write_text(
+            'model = "gpt-6-codex"\nmodel_provider = "openai"\n')
+        (home / ".codex" / "auth.json").write_text(
+            '{"OPENAI_API_KEY": "sk-codex-SECRET"}')
+        ext = home / ".vscode" / "extensions" / "github.copilot-1.0"
+        ext.mkdir(parents=True)
+        return home
+
+    def test_detect_allowlist_and_red_line(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = self._fake_home(tmp)
+            found = fw.detect_harnesses(
+                home=home, environ={"ANTHROPIC_API_KEY": "sk-env-SECRET"},
+                which=lambda name: None)
+            by_id = {h["id"]: h for h in found}
+            self.assertTrue(by_id["claude-code"]["installed"])
+            self.assertEqual(by_id["claude-code"]["model"],
+                             "claude-sonnet-4-5")
+            self.assertIn("proxy.example",
+                          by_id["claude-code"]["provider"])
+            self.assertIn("not read", by_id["claude-code"]["auth_mode"])
+            self.assertEqual(by_id["opencode"]["provider"], "opencode")
+            self.assertEqual(by_id["aider"]["model"],
+                             "openrouter/deepseek")
+            self.assertEqual(by_id["codex"]["model"], "gpt-6-codex")
+            self.assertTrue(by_id["copilot"]["installed"])
+            self.assertFalse(by_id["zed"]["installed"])
+            blob = json.dumps(found) + fw.render_harnesses(found)
+            for secret in ("sk-ant-SECRET", "oauth-SECRET",
+                           "sk-aider-SECRET", "sk-codex-SECRET",
+                           "sk-env-SECRET"):
+                self.assertNotIn(secret, blob)
+            self.assertIn("not readable locally",
+                          by_id["claude-code"]["quota"])
+
+    def test_none_detected_points_at_free(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            found = fw.detect_harnesses(home=Path(tmp), environ={},
+                                        which=lambda name: None)
+            self.assertFalse(any(h["installed"] for h in found))
+            text = fw.render_harnesses(found)
+            self.assertIn("Antigravity", text)
+            self.assertIn("OpenCode", text)
+
+    def test_antigravity_usage_opt_in_filters_secrets(self):
+        class Proc:
+            stdout = json.dumps({
+                "account": {"email": "user@example.com",
+                            "quota_remaining_percent": 62,
+                            "reset_at": "2026-12-20"},
+                "token": "agy-SECRET"})
+
+        usage = fw.antigravity_usage(
+            runner=lambda *a, **k: Proc(),
+            which=lambda name: "/usr/bin/agy")
+        self.assertEqual(
+            usage["account.quota_remaining_percent"], 62)
+        self.assertNotIn("user@example.com", json.dumps(usage))
+        self.assertNotIn("agy-SECRET", json.dumps(usage))
+        self.assertIn("not found", fw.antigravity_usage(
+            which=lambda name: None))
+
+    def test_dashboard_harness_section_no_secrets(self):
+        payload = fw.demo_payload(now=NOW)
+        page = fw.render_dashboard(payload, PROVIDERS)
+        self.assertIn("Agent harnesses on this machine", page)
+        self.assertIn("Free LLM providers", page)
+        self.assertIn("Credentials are never read", page)
 
 if __name__ == "__main__":
     unittest.main()

@@ -7,13 +7,15 @@
 **Know which of your free LLM keys still work — quota, reset times and live probes
 for every free AI API. Local, BYO key, no gateway.**
 
-**No keys yet? Two providers work with zero signup — we'll walk you to your first key.**
+**No keys yet? Four providers work with zero signup — we'll walk you to your first key.**
+
+**Plus: auto-detects the agent harnesses on your machine** (Claude Code, Codex, Gemini CLI, Antigravity, OpenCode, Cursor, Copilot…) and the LLM built into each — credentials are never read.
 
 [![Free](https://img.shields.io/badge/free-no%20limits%2C%20no%20sign--up-00b7ff?style=for-the-badge)](https://github.com/bangdodonbotak-art/freellmwatch)
 [![MIT](https://img.shields.io/badge/license-MIT-22d3ee?style=for-the-badge)](LICENSE)
 [![Local only](https://img.shields.io/badge/local--only-keys%20never%20leave%20your%20machine-00d4ff?style=for-the-badge)](#security--privacy)
 [![Python stdlib](https://img.shields.io/badge/python-stdlib%20only%2C%20zero%20dependencies-3776ab?style=for-the-badge)](#install)
-[![8 providers](https://img.shields.io/badge/8%20providers-OpenRouter%20%C2%B7%20Groq%20%C2%B7%20Gemini%20%C2%B7%20more-ff2ea6?style=for-the-badge)](#providers)
+[![13 providers](https://img.shields.io/badge/13%20providers-OpenRouter%20%C2%B7%20Groq%20%C2%B7%20Gemini%20%C2%B7%20more-ff2ea6?style=for-the-badge)](#providers)
 
 <img src="docs/dashboard.png" alt="freellmwatch dashboard — free LLM quota, reset countdowns and live probe status per provider" width="100%">
 
@@ -25,7 +27,7 @@ for every free AI API. Local, BYO key, no gateway.**
 
 ## The problem
 
-You have 8 free LLM API keys. Every morning you have no idea which ones still
+You have a pile of free LLM API keys. Every morning you have no idea which ones still
 work, how much quota is left, or when they reset — 00:00 UTC? Midnight Pacific?
 A rolling 7-day window? Per-IP hourly buckets?
 
@@ -60,14 +62,15 @@ python3 freellmwatch.py demo
 
 ```sh
 freellmwatch demo       # see it with sample data — no setup at all
-freellmwatch status     # BlockRun + Kilo already work, zero signup
+freellmwatch status     # 4 keyless providers already work, zero signup
+freellmwatch harnesses  # which agent harnesses + built-in LLMs are on this machine
 freellmwatch init       # guided setup: paste keys, or get walked to your first one
 freellmwatch dashboard  # neon HTML dashboard with reset countdowns
 ```
 
 ## No keys yet? Start here
 
-Two providers need **zero signup and zero keys** — they work the second you run
+Four providers need **zero signup and zero keys** — they work the second you run
 `freellmwatch status`. For the rest, `freellmwatch init` walks you through
 getting each key, and the built-in directory tells you exactly what each free
 tier gives you. Verified against official docs on 2026-12-13:
@@ -82,6 +85,11 @@ tier gives you. Verified against official docs on 2026-12-13:
 | **Google Gemini** | Free tier within per-project rate limits | No | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) |
 | **Cloudflare Workers AI** | 10,000 Neurons/day, resets 00:00 UTC | No | [dash.cloudflare.com/sign-up](https://dash.cloudflare.com/sign-up) |
 | **NVIDIA NIM** | Free prototyping, up to ~40 RPM | Not stated in official docs | [build.nvidia.com/settings/api-keys](https://build.nvidia.com/settings/api-keys) |
+| **SambaNova** | 20 requests/day per model while no payment method is linked | No | [cloud.sambanova.ai](https://cloud.sambanova.ai) |
+| **Cohere** | Trial key: 1,000 calls/month, 20 chat req/min — evaluation only, not commercial | Not stated in official docs | [dashboard.cohere.com/api-keys](https://dashboard.cohere.com/api-keys) |
+| **Pollinations** | Classic API: 100 replies/day per IP, ≥45s between requests | No — no signup at all | Nothing to do, it just works |
+| **OVH AI Endpoints** | Anonymous sandbox: 2 req/min per IP per model | No — anonymous | Nothing to do, it just works |
+| **Numes** | `:free` marketplace models, zero-priced endpoints only (offers rotate) | No (email verification) | [numes.ai](https://numes.ai/) |
 
 Already have keys buried in a `.env` file? `freellmwatch init` can find them —
 **only if you explicitly say yes**, showing variable names only, importing
@@ -102,10 +110,64 @@ obtained. Estimates never dress up as accurate numbers.
 | BlockRun | Per-IP estimate (10/min + 100/hour), keyless | Rolling window | `ESTIMATE` |
 | Kilo AI Gateway | Per-IP estimate (200/hour), keyless | Rolling window | `ESTIMATE` |
 | NVIDIA NIM | RPM estimate, prototyping-only | Rolling | `ESTIMATE` |
+| SambaNova | Requests/day per model from `x-ratelimit-*-day` headers | From response headers | `PARTIAL` |
+| Cohere | Trial cap estimate (1,000 calls/month, no quota endpoint) | Monthly, date unpublished | `ESTIMATE` |
+| Pollinations | Per-IP estimate (100 replies/day), keyless | 00:00 UTC | `ESTIMATE` |
+| OVH AI Endpoints | Anonymous sandbox estimate (2/min/IP/model), keyless | Per-minute window | `ESTIMATE` |
+| Numes | Live `:free` catalog count; free quota is not published | Not published | `PARTIAL` |
+| **Your custom provider** | Generic rate-limit headers from any OpenAI-compatible `/models` | From response headers | `ESTIMATE` |
 
 Plus: **free-model catalog diffing** (`freellmwatch models`) — when a free model
-quietly dies or a new one appears on BlockRun, Kilo or OpenRouter, you see
-`+ new` / `- gone` instead of finding out mid-request.
+quietly dies or a new one appears, you see `+ new` / `- gone` instead of finding
+out mid-request. And **key auto-detection**: if `GROQ_API_KEY`, `SAMBANOVA_API_KEY`,
+`COHERE_API_KEY`, `NUMES_API_KEY` (or any known variable) is already in your
+environment, `status` tells you by name — importing still needs your explicit
+opt-in in `init`.
+
+### Bring your own provider
+
+Any OpenAI-compatible endpoint can be monitored without waiting for an update.
+Add it to `~/.config/freellmwatch/config.json`:
+
+```json
+{
+  "custom_providers": [
+    {"id": "myapi", "name": "My API",
+     "base_url": "https://example.com/v1",
+     "env_var": "MYAPI_KEY",
+     "signup_url": "https://example.com/keys"}
+  ]
+}
+```
+
+freellmwatch probes `GET {base_url}/models`, reads generic `x-ratelimit-*`
+headers when present, and labels the result `ESTIMATE` — a custom endpoint has
+no verified quota semantics, so it never pretends otherwise.
+
+## Agent harnesses on this machine
+
+Your coding agent has an LLM built in — which one, on which provider, and is it
+free? `freellmwatch harnesses` (also a dashboard section) auto-detects
+**Claude Code, Muse, Gemini CLI, Antigravity (`agy`), OpenCode, Cursor /
+Grok Build, Muse, Aider, Cline, Windsurf / Devin Desktop, Zed AI,
+Continue, Goose, Crush and Hermes Agent**: installed or not, configured model,
+provider (subscription vs API key vs custom base URL), and each one's free
+option — Antigravity's free weekly quota, OpenCode's free built-in models,
+Copilot Free, and friends.
+
+**Security red line, explicit:** harness detection reads only binary presence
+on PATH, whether known config/credential files *exist*, allowlisted non-secret
+config fields (model / provider / base URL / auth type), and env var *names*.
+It **never opens credential files, never reads tokens, cookies or API-key
+values, and never dumps a whole config** — several harness configs mix model
+settings and keys in one file, so every parser is a field allowlist, covered by
+tests with planted secrets.
+
+Quota honesty applies here too: besides Antigravity's opt-in
+`freellmwatch harnesses --usage` (runs `agy usage --json`, shows quota fields
+only), no harness exposes remaining quota in a local file — so freellmwatch
+tells you where to check (`/usage`, `/status`, `/stats model`) instead of
+inventing a number.
 
 ## Commands
 
@@ -118,6 +180,8 @@ freellmwatch dashboard               # generate + open the HTML dashboard
 freellmwatch watch --interval 300    # keep probing, alert on status change
 freellmwatch watch --webhook <url>   # POST status changes to your webhook (no keys in payload)
 freellmwatch models                  # free-model catalog diff vs last snapshot
+freellmwatch harnesses               # agent harnesses + built-in LLM on this machine
+freellmwatch harnesses --usage       # opt-in: real Antigravity quota via `agy usage`
 ```
 
 Config lives at `~/.config/freellmwatch/config.json` (mode `600`, outside any
@@ -139,6 +203,9 @@ repo). Environment overrides: `FREELLMWATCH_OPENROUTER_KEY`,
   keys, not a limit-bypass tool.
 - **`.env` scanning is opt-in.** Nothing is read or imported unless you
   explicitly agree, and only variable names are ever shown.
+- **Harness credentials are never read.** Detection is existence + allowlisted
+  model/provider fields + env var names. Token files (`auth.json`,
+  `.credentials.json`, `oauth_creds.json`, `state.vscdb`, …) are never opened.
 - Keys are masked everywhere (`sk-or-…1234`) and never written to logs, JSON
   output, or the dashboard HTML.
 
@@ -165,18 +232,31 @@ provider, at polite intervals. It doesn't route requests, rotate keys, farm
 accounts, or bypass limits.
 
 **I don't have any free LLM keys. Is this for me?**
-Yes — that's the point of zero-to-first-key. BlockRun and Kilo work with zero
-signup the moment you run it, and `freellmwatch init` walks you to your first
-OpenRouter/Groq/Gemini key with the exact signup links above.
+Yes — that's the point of zero-to-first-key. BlockRun, Kilo, Pollinations and
+OVH work with zero signup the moment you run it, and `freellmwatch init` walks
+you to your first OpenRouter/Groq/Gemini key with the exact signup links above.
+No agent harness either? `freellmwatch harnesses` points at the free ones.
 
-**What about Cerebras / Mistral?**
-Their free tiers no longer include API access (checked 2026-12-13), so they're
-not in v0.1. Paid-key monitoring may come later if there's demand — open an issue.
+**What about Cerebras / Mistral / Together / Fireworks / DeepInfra / HuggingFace / GitHub Models?**
+Checked against official docs on 2026-12-13: Cerebras and Mistral free tiers no
+longer include API access; Together requires a $15 credit purchase (no free
+trial); Fireworks gives a one-time $1 starter credit, then suspends without a
+payment method; DeepInfra requires a card or pre-pay; HuggingFace free users get
+zero monthly inference credits; GitHub Models was fully retired on 2026-07-30.
+One-time trial credits are not a free tier, so none of them are listed as free.
+Paid-key monitoring may come later if there's demand — open an issue. Until
+then, any of them can be added as a [custom provider](#bring-your-own-provider).
 
 ## Honest limitations
 
-- Per-IP estimates (BlockRun, Kilo) can be off on shared IPs — someone else on
-  your IP may be eating the bucket.
+- Per-IP estimates (BlockRun, Kilo, Pollinations, OVH) can be off on shared
+  IPs — someone else on your IP may be eating the bucket. Pollinations and OVH
+  are best-effort sandboxes with no uptime guarantee.
+- Numes `:free` supply is a marketplace: models can vanish at any time and the
+  free quota is not published, so freellmwatch shows the live catalog count,
+  not an invented remaining number.
+- Cohere's free key is a trial key for evaluation — not production or
+  commercial use — and its monthly reset date is not published.
 - Free-tier numbers change without notice. Provider facts live in
   [providers.json](providers.json) so they can be fixed without a code release;
   if a provider changed, please open an issue.
@@ -187,7 +267,8 @@ not in v0.1. Paid-key monitoring may come later if there's demand — open an is
 
 ## Roadmap
 
-- More providers as free tiers are verified (open an issue to request one)
+- More providers as free tiers are verified (open an issue to request one);
+  custom OpenAI-compatible providers already work today
 - Desktop notifications, quota history graphs
 - GitHub Action: "check my keys every morning"
 - Prometheus exporter

@@ -7,6 +7,9 @@
             "account_id": "PASTE_YOUR_ACCOUNT_ID_HERE",
             "api_token": "PASTE_YOUR_TOKEN_HERE"
         },
+        "cohere": {
+            "api_key": "PASTE_YOUR_KEY_HERE"
+        },
         "gemini": {
             "api_key": "PASTE_YOUR_KEY_HERE"
         },
@@ -16,15 +19,36 @@
         "kilo": {
             "keyless": true
         },
+        "numes": {
+            "api_key": "PASTE_YOUR_KEY_HERE"
+        },
         "nvidia": {
             "api_key": "PASTE_YOUR_KEY_HERE"
         },
         "openrouter": {
             "api_key": "PASTE_YOUR_KEY_HERE"
         },
+        "ovh": {
+            "keyless": true
+        },
+        "pollinations": {
+            "keyless": true
+        },
+        "sambanova": {
+            "api_key": "PASTE_YOUR_KEY_HERE"
+        },
         "tokenharbor": {
             "api_key": "PASTE_YOUR_KEY_HERE"
         }
     },
-    "timezone": "Asia/Jakarta"
+    "timezone": "Asia/Jakarta",
+    "custom_providers": [
+        {
+            "id": "myapi",
+            "name": "My API",
+            "base_url": "https://example.com/v1",
+            "env_var": "MYAPI_KEY",
+            "signup_url": "https://example.com/keys"
+        }
+    ]
 }
