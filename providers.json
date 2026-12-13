@@ -1,0 +1,167 @@
+{
+  "version": 1,
+  "note": "Provider definitions + onboarding directory. signup_url/credit_card verified against official docs 2026-12-13; 'unknown' where official docs are silent (Groq, NVIDIA card requirement).",
+  "providers": [
+    {
+      "id": "openrouter",
+      "name": "OpenRouter",
+      "quota_class": "accurate",
+      "keyless": false,
+      "probe_url": "https://openrouter.ai/api/v1/key",
+      "models_url": "https://openrouter.ai/api/v1/models",
+      "auth": "bearer",
+      "reset_rule": "daily 00:00 UTC",
+      "free_summary": "Models tagged :free — 20 req/min, 50 req/day (1,000/day if lifetime credits >= $10). Resets 00:00 UTC.",
+      "signup_url": "https://openrouter.ai/settings/keys",
+      "credit_card": false,
+      "env_vars": [
+        "OPENROUTER_API_KEY"
+      ],
+      "steps": [
+        "Sign up / log in at openrouter.ai (no card required to start).",
+        "Open Settings -> API Keys and click Create.",
+        "Copy the sk-or-... key, then run `freellmwatch init`."
+      ]
+    },
+    {
+      "id": "tokenharbor",
+      "name": "TokenHarbor",
+      "quota_class": "accurate",
+      "keyless": false,
+      "probe_url": "https://tokenharbor.ai/api/cli/free-tier",
+      "models_url": null,
+      "auth": "bearer",
+      "reset_rule": "rolling 7x24h personal window",
+      "free_summary": "Free allowance as a percentage, rolling 7-day personal window. Free tier must be activated on the account first.",
+      "signup_url": "https://tokenharbor.ai/dashboard/api-keys",
+      "credit_card": false,
+      "env_vars": [
+        "TOKENHARBOR_API_KEY"
+      ],
+      "steps": [
+        "Sign in at tokenharbor.ai (free, no card needed).",
+        "Copy your Universal Key (thk_live_...) from the dashboard; activate free models if asked.",
+        "Run `freellmwatch init` and paste the key."
+      ]
+    },
+    {
+      "id": "groq",
+      "name": "Groq",
+      "quota_class": "partial",
+      "keyless": false,
+      "probe_url": "https://api.groq.com/openai/v1/models",
+      "models_url": "https://api.groq.com/openai/v1/models",
+      "auth": "bearer",
+      "reset_rule": "from x-ratelimit-reset-requests header",
+      "free_summary": "Free tier per model per organization. Exact limits change and are read live from rate-limit headers, never hardcoded.",
+      "signup_url": "https://console.groq.com/keys",
+      "credit_card": "unknown",
+      "env_vars": [
+        "GROQ_API_KEY"
+      ],
+      "steps": [
+        "Sign up / log in at console.groq.com.",
+        "Open API Keys and click Create API Key.",
+        "Copy the key, then run `freellmwatch init`."
+      ]
+    },
+    {
+      "id": "gemini",
+      "name": "Google Gemini",
+      "quota_class": "estimate",
+      "keyless": false,
+      "probe_url": "https://generativelanguage.googleapis.com/v1beta/models",
+      "models_url": "https://generativelanguage.googleapis.com/v1beta/models",
+      "auth": "x-goog-api-key",
+      "reset_rule": "daily 00:00 America/Los_Angeles (DST-aware)",
+      "free_summary": "Free RPM/TPM/RPD per project per model; daily quota resets at midnight Pacific. No quota endpoint exists, so remaining quota is an estimate.",
+      "signup_url": "https://aistudio.google.com/apikey",
+      "credit_card": false,
+      "env_vars": [
+        "GEMINI_API_KEY",
+        "GOOGLE_API_KEY"
+      ],
+      "steps": [
+        "Log in to Google AI Studio and accept the terms (new users get a default project + key).",
+        "Open API Keys / Create API key if you need a new key.",
+        "Copy the key, then run `freellmwatch init`."
+      ]
+    },
+    {
+      "id": "cloudflare",
+      "name": "Cloudflare Workers AI",
+      "quota_class": "estimate",
+      "keyless": false,
+      "probe_url": "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/models/search",
+      "models_url": "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/models/search",
+      "auth": "bearer+account_id",
+      "reset_rule": "daily 00:00 UTC",
+      "free_summary": "10,000 Neurons/day per account across all models, resets 00:00 UTC. Needs an API token (Workers AI Read) + Account ID.",
+      "signup_url": "https://dash.cloudflare.com/sign-up",
+      "credit_card": false,
+      "env_vars": [
+        "CLOUDFLARE_API_TOKEN"
+      ],
+      "steps": [
+        "Create a Cloudflare account (no credit card required).",
+        "Dashboard -> Workers AI -> Use REST API -> Create a Workers AI API Token.",
+        "Copy the token + your Account ID, then run `freellmwatch init`."
+      ]
+    },
+    {
+      "id": "blockrun",
+      "name": "BlockRun",
+      "quota_class": "estimate",
+      "keyless": true,
+      "probe_url": "https://blockrun.ai/api/v1/models",
+      "models_url": "https://blockrun.ai/api/v1/models",
+      "auth": "none",
+      "reset_rule": "per-IP window (10/min + 100/hour)",
+      "free_summary": "No signup, no key: 10 req/min + 100 req/hour per IP on free models. Works right now.",
+      "signup_url": "none needed",
+      "credit_card": false,
+      "env_vars": [],
+      "steps": [
+        "Nothing to do — keyless. It is probed automatically."
+      ]
+    },
+    {
+      "id": "kilo",
+      "name": "Kilo AI Gateway",
+      "quota_class": "estimate",
+      "keyless": true,
+      "probe_url": "https://ai-gateway.kilo.ai/api/v1/models",
+      "models_url": "https://ai-gateway.kilo.ai/api/v1/models",
+      "auth": "none",
+      "reset_rule": "per-IP window (200/hour)",
+      "free_summary": "No signup, no key: 200 req/hour per IP on :free models. Works right now.",
+      "signup_url": "none needed",
+      "credit_card": false,
+      "env_vars": [],
+      "steps": [
+        "Nothing to do — keyless. It is probed automatically."
+      ]
+    },
+    {
+      "id": "nvidia",
+      "name": "NVIDIA NIM",
+      "quota_class": "estimate",
+      "keyless": false,
+      "probe_url": "https://integrate.api.nvidia.com/v1/models",
+      "models_url": "https://integrate.api.nvidia.com/v1/models",
+      "auth": "bearer",
+      "reset_rule": "rolling per-minute (estimate)",
+      "free_summary": "About 40 RPM on most models, prototyping only — prompts may be logged for improvement. No per-token billing.",
+      "signup_url": "https://build.nvidia.com/settings/api-keys",
+      "credit_card": "unknown",
+      "env_vars": [
+        "NVIDIA_API_KEY"
+      ],
+      "steps": [
+        "Create / verify an NVIDIA account at build.nvidia.com.",
+        "Open Settings -> API keys and click Generate Key.",
+        "Copy the nvapi-... key, then run `freellmwatch init`."
+      ]
+    }
+  ]
+}

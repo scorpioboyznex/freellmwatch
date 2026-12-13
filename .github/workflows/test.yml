@@ -1,0 +1,35 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Unit tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.12", "3.13"]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Syntax check
+        run: python -m py_compile freellmwatch.py
+
+      - name: Unit tests (mocked providers, no network, no keys)
+        run: python -m unittest discover -s tests -v
+
+      - name: Demo mode smoke test
+        run: |
+          python freellmwatch.py --version
+          python freellmwatch.py demo --json > /tmp/demo.json
+          python -c "import json; d=json.load(open('/tmp/demo.json')); assert d['providers'], 'no providers'; print('demo JSON ok:', len(d['providers']), 'providers')"

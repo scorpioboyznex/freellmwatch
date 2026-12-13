@@ -1,0 +1,30 @@
+{
+    "providers": {
+        "blockrun": {
+            "keyless": true
+        },
+        "cloudflare": {
+            "account_id": "PASTE_YOUR_ACCOUNT_ID_HERE",
+            "api_token": "PASTE_YOUR_TOKEN_HERE"
+        },
+        "gemini": {
+            "api_key": "PASTE_YOUR_KEY_HERE"
+        },
+        "groq": {
+            "api_key": "PASTE_YOUR_KEY_HERE"
+        },
+        "kilo": {
+            "keyless": true
+        },
+        "nvidia": {
+            "api_key": "PASTE_YOUR_KEY_HERE"
+        },
+        "openrouter": {
+            "api_key": "PASTE_YOUR_KEY_HERE"
+        },
+        "tokenharbor": {
+            "api_key": "PASTE_YOUR_KEY_HERE"
+        }
+    },
+    "timezone": "Asia/Jakarta"
+}

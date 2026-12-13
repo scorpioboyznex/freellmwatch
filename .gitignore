@@ -1,0 +1,7 @@
+# Local secrets and generated status — never commit these.
+config.json
+.env
+dashboard.html
+snapshots/
+__pycache__/
+*.pyc

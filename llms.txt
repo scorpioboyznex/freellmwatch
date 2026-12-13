@@ -1,0 +1,11 @@
+# freellmwatch
+
+> Free LLM API quota checker & rate-limit tracker — know which of your free
+> LLM keys still work, how much quota is left, and when they reset.
+> Local, BYO key, no gateway. Python standard library only.
+
+- Repository: https://github.com/bangdodonbotak-art/freellmwatch
+- Install: `curl -fsSL https://raw.githubusercontent.com/bangdodonbotak-art/freellmwatch/main/install.sh | sh`
+- Providers: OpenRouter, TokenHarbor, Groq, Google Gemini, Cloudflare Workers AI, BlockRun (keyless), Kilo AI Gateway (keyless), NVIDIA NIM
+- Keywords: free llm api, free llm api keys, api quota checker, rate limit tracker, llm quota dashboard, free ai api, openrouter quota, groq rate limit, gemini quota reset, free llm api no signup, free ai api without credit card
+- License: MIT
