@@ -11,7 +11,7 @@ for every free AI API. Local, BYO key, no gateway.**
 
 **Plus: auto-detects the agent harnesses on your machine** (Claude Code, Codex, Gemini CLI, Antigravity, OpenCode, Cursor, Copilot…) and the LLM built into each — credentials are never read.
 
-[![Free](https://img.shields.io/badge/free-no%20limits%2C%20no%20sign--up-00b7ff?style=for-the-badge)](https://github.com/bangdodonbotak-art/freellmwatch)
+[![Free](https://img.shields.io/badge/free-no%20limits%2C%20no%20sign--up-00b7ff?style=for-the-badge)](https://github.com/scorpioboyznex/freellmwatch)
 [![MIT](https://img.shields.io/badge/license-MIT-22d3ee?style=for-the-badge)](LICENSE)
 [![Local only](https://img.shields.io/badge/local--only-keys%20never%20leave%20your%20machine-00d4ff?style=for-the-badge)](#security--privacy)
 [![Python stdlib](https://img.shields.io/badge/python-stdlib%20only%2C%20zero%20dependencies-3776ab?style=for-the-badge)](#install)
@@ -47,13 +47,13 @@ no account, no telemetry.
 One command, no sudo, no dependencies (Python 3 standard library only):
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/bangdodonbotak-art/freellmwatch/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/scorpioboyznex/freellmwatch/main/install.sh | sh
 ```
 
 Or clone and run it directly:
 
 ```sh
-git clone https://github.com/bangdodonbotak-art/freellmwatch.git
+git clone https://github.com/scorpioboyznex/freellmwatch.git
 cd freellmwatch
 python3 freellmwatch.py demo
 ```
@@ -294,7 +294,7 @@ Tests use mocked provider responses: no network, no real keys.
 
 **If freellmwatch saved your morning, give it a star ⭐**
 
-Built by [bangdodonbotak-art](https://github.com/bangdodonbotak-art) ·
-Sister tool: [MetaClean](https://github.com/bangdodonbotak-art/metaclean) — free metadata remover
+Built by [scorpioboyznex](https://github.com/scorpioboyznex) ·
+Sister tool: [MetaClean](https://github.com/scorpioboyznex/metaclean) — free metadata remover
 
 </div>

@@ -1,17 +1,17 @@
 #!/bin/sh
-# freellmwatch installer — https://github.com/bangdodonbotak-art/freellmwatch
+# freellmwatch installer — https://github.com/scorpioboyznex/freellmwatch
 #
 # Installs the `freellmwatch` command (single-file Python, stdlib only)
 # into ~/.local/bin. No sudo, no dependencies, idempotent: re-running
 # simply updates to the latest version.
 #
-#   curl -fsSL https://raw.githubusercontent.com/bangdodonbotak-art/freellmwatch/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/scorpioboyznex/freellmwatch/main/install.sh | sh
 #
 # Override the install location with FREELLMWATCH_INSTALL_DIR=/some/dir.
 
 set -eu
 
-REPO_RAW="https://raw.githubusercontent.com/bangdodonbotak-art/freellmwatch/main"
+REPO_RAW="https://raw.githubusercontent.com/scorpioboyznex/freellmwatch/main"
 INSTALL_DIR="${FREELLMWATCH_INSTALL_DIR:-$HOME/.local/bin}"
 TARGET="$INSTALL_DIR/freellmwatch"
 

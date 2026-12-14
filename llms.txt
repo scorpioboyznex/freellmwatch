@@ -6,8 +6,8 @@
 > OpenCode, Cursor, Copilot) and their built-in LLM. Local, BYO key, no
 > gateway. Python standard library only. Credentials are never read.
 
-- Repository: https://github.com/bangdodonbotak-art/freellmwatch
-- Install: `curl -fsSL https://raw.githubusercontent.com/bangdodonbotak-art/freellmwatch/main/install.sh | sh`
+- Repository: https://github.com/scorpioboyznex/freellmwatch
+- Install: `curl -fsSL https://raw.githubusercontent.com/scorpioboyznex/freellmwatch/main/install.sh | sh`
 - Providers (13): OpenRouter, TokenHarbor, Groq, Google Gemini, Cloudflare Workers AI, BlockRun (keyless), Kilo AI Gateway (keyless), NVIDIA NIM, SambaNova, Cohere (trial), Pollinations (keyless), OVH AI Endpoints (keyless anonymous), Numes, plus custom OpenAI-compatible providers via config
 - Keywords: free llm api, free llm api keys, api quota checker, rate limit tracker, llm quota dashboard, free ai api, openrouter quota, groq rate limit, gemini quota reset, sambanova free tier, cohere trial key, pollinations api, numes free models, free llm api no signup, free ai api without credit card, agent harness, claude code usage, codex usage, antigravity quota, opencode free models
 - License: MIT

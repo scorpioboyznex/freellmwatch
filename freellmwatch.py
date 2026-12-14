@@ -43,7 +43,7 @@ except ImportError:  # pragma: no cover - Python < 3.9
 __version__ = "0.2.0"
 USER_AGENT = (
     "freellmwatch/0.2.0 "
-    "(+https://github.com/bangdodonbotak-art/freellmwatch)"
+    "(+https://github.com/scorpioboyznex/freellmwatch)"
 )
 PROBE_TIMEOUT_SECONDS = 10
 DEFAULT_WATCH_INTERVAL = 300
